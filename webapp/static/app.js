@@ -8,6 +8,7 @@ const esc = (v) =>
 
 const STATE_LABEL = {
   queued: "排队中",
+  timeout: "排队超时",
   borrowed: "已借连接",
   suspended: "已挂起",
   committing: "提交中",
@@ -43,6 +44,7 @@ const EVENT_LABEL = {
   "switch-succeeded": "换号成功",
   "switch-failed": "换号失败",
   timeout: "等待超时",
+  rejected: "队列已满",
 };
 
 const EVENT_CLASS = {
@@ -50,6 +52,8 @@ const EVENT_CLASS = {
   "switch-failed": "bad",
   probing: "warn",
   "switch-accepted": "info",
+  rejected: "bad",
+  timeout: "warn",
 };
 
 let latest = null;
@@ -135,6 +139,7 @@ function renderJobs(state) {
   box.innerHTML = state.jobs.map((job) => {
     const pending = ["suspended", "committing", "aborting"].includes(job.state);
     const canCommit = job.state === "suspended";
+    const broken = ["failed", "timeout"].includes(job.state);
     const acct = job.account
       ? `账号 <b>${esc(job.account)}</b>`
       : `<span class="muted">账号待定</span>`;
@@ -143,7 +148,7 @@ function renderJobs(state) {
       : "";
     const err = job.error ? `<span style="color:var(--bad)">${esc(job.error)}</span>` : "";
     return `
-      <div class="job ${job.state === "failed" ? "failed" : ""}">
+      <div class="job ${broken ? "failed" : ""}">
         <div>
           <div class="job-head">
             <span class="job-title">${esc(job.label)}</span>
@@ -221,8 +226,15 @@ function renderSlots(state) {
   }).join("");
 
   $("#queue").innerHTML = state.queue.length
-    ? state.queue.map((label) => `<span class="chip">${esc(label)}</span>`).join("")
+    ? state.queue.map((item) => {
+        const left = item.deadline == null ? "" : ` · 剩 ${Math.ceil(item.deadline)} 秒`;
+        return `<span class="chip">${esc(item.label)}${esc(left)}</span>`;
+      }).join("")
     : `<span class="muted">空</span>`;
+  const capacity = state.queue_capacity ?? 4;
+  $("#queue-count").textContent = `${state.queue.length} / ${capacity}`;
+  $("#queue-count").className =
+    "pill " + (state.queue.length >= capacity ? "bad" : "info");
 }
 
 function renderOrders(state) {

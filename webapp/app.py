@@ -12,6 +12,7 @@ from .pool import (
     Account,
     PoolClosed,
     PoolTimeout,
+    QueueFull,
     SwitchInProgress,
     SwitchPool,
 )
@@ -118,7 +119,14 @@ def api_state():
 def api_create_job():
     payload = request.get_json(silent=True) or {}
     note = str(payload.get("note", ""))[:200]
-    job = get_state().create_job(note)
+    try:
+        job = get_state().create_job(note)
+    except QueueFull as exc:
+        # The bounded wait queue is full: tell the caller immediately so the
+        # page can prompt them to retry later.
+        return jsonify({"ok": False, "error": str(exc)}), 503
+    except PoolClosed as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 503
     return jsonify({"ok": True, "job": job})
 
 

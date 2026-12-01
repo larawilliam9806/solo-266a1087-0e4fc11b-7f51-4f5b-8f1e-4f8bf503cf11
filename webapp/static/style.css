@@ -160,7 +160,7 @@ input[type=text]:focus, textarea:focus { outline: none; border-color: var(--acce
 }
 .state.suspended { color: #f2d48a; border-color: rgba(210, 153, 34, .45); background: rgba(210, 153, 34, .1); }
 .state.committed { color: #b7f0c0; border-color: rgba(63, 185, 80, .45); background: rgba(63, 185, 80, .1); }
-.state.failed, .state.aborted { color: #ffc1bd; border-color: rgba(248, 81, 73, .45); background: rgba(248, 81, 73, .1); }
+.state.failed, .state.aborted, .state.timeout { color: #ffc1bd; border-color: rgba(248, 81, 73, .45); background: rgba(248, 81, 73, .1); }
 .state.queued, .state.borrowed, .state.committing, .state.aborting { color: #b9dbff; border-color: rgba(78, 161, 255, .4); background: rgba(78, 161, 255, .1); }
 
 .field { display: block; margin-bottom: 12px; }
@@ -236,9 +236,11 @@ input[type=text]:focus, textarea:focus { outline: none; border-color: var(--acce
 }
 .events .t { color: var(--muted); font-family: ui-monospace, monospace; }
 .events .k { color: var(--accent); }
-.events li[data-kind="switch-failed"] .k { color: var(--bad); }
+.events li[data-kind="switch-failed"] .k,
+.events li[data-kind="rejected"] .k { color: var(--bad); }
 .events li[data-kind="switch-succeeded"] .k { color: var(--ok); }
-.events li[data-kind="probing"] .k { color: var(--warn); }
+.events li[data-kind="probing"] .k,
+.events li[data-kind="timeout"] .k { color: var(--warn); }
 
 .guide ol { margin: 0; padding-left: 20px; color: var(--muted); line-height: 1.9; }
 .guide strong { color: var(--text); font-weight: 600; }
